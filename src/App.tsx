@@ -410,9 +410,31 @@ export default function App() {
         hasDataset={Boolean(profile)}
         onResetToUpload={handleResetToUpload}
         onQuickFilePick={handleTriggerFilePicker}
+        authReady={authReady}
+        user={user}
+        authBusy={authBusy}
+        savedCount={savedItems.length}
+        onSignIn={() => void handleSignIn()}
+        onSignOut={() => void handleSignOut()}
       />
 
       <main className="flex-1 w-full max-w-[1320px] mx-auto px-6 lg:px-10 py-8 lg:py-10 space-y-12">
+        {authError && (
+          <div
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 flex items-center justify-between gap-4"
+          >
+            <span>{authError}</span>
+            <button
+              type="button"
+              onClick={() => setAuthError(null)}
+              className="text-xs font-medium text-red-700 underline underline-offset-2 shrink-0 cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {!profile ? (
           <>
             <UploadDropzone
