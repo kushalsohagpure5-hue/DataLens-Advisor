@@ -118,9 +118,14 @@ export default function App() {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err: unknown) {
-      setAuthError(
-        err instanceof Error ? err.message : "Could not complete Google Sign-In."
-      );
+      const msg = err instanceof Error ? err.message : "Could not complete Google Sign-In.";
+      if (msg.includes("auth/unauthorized-domain")) {
+        setAuthError(
+          `This domain (${window.location.hostname}) is not yet authorized in Firebase Authentication. Add "${window.location.hostname}" under Firebase Console → Authentication → Settings → Authorized domains.`
+        );
+      } else {
+        setAuthError(msg);
+      }
     } finally {
       setAuthBusy(false);
     }
