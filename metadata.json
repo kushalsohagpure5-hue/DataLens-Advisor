@@ -1,0 +1,6 @@
+{
+  "name": "DataLens Advisor",
+  "description": "AI-powered data analytics advisor with automated dataset profiling, data quality auditing, and tailored machine learning and statistical strategy recommendations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

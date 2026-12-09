@@ -1,0 +1,106 @@
+{
+  "entities": {
+    "AnalysisRecord": {
+      "title": "AnalysisRecord",
+      "description": "Persisted dataset profile, quality audit summary, and AI analytical advisory report owned by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Document identifier matching the Firestore document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "User-editable display title for the saved analysis.",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional user notes attached to the saved analysis.",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Original uploaded dataset filename.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "fileFormat": {
+          "type": "string",
+          "description": "Source file format.",
+          "enum": ["CSV", "XLSX", "XLS"]
+        },
+        "totalRows": {
+          "type": "integer",
+          "description": "Total parsed data rows."
+        },
+        "totalColumns": {
+          "type": "integer",
+          "description": "Total profiled columns."
+        },
+        "issueCount": {
+          "type": "integer",
+          "description": "Count of detected data quality issues."
+        },
+        "datasetDomain": {
+          "type": "string",
+          "description": "Inferred domain label or pending placeholder.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "profile": {
+          "type": "object",
+          "description": "Structured dataset profile map containing bounded column summaries, quality findings, and up to 10 sample rows."
+        },
+        "report": {
+          "type": "object",
+          "description": "Structured Gemini analysis report map containing objectives, algorithm rankings, statistical techniques, and business/risk findings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "fileName",
+        "fileFormat",
+        "totalRows",
+        "totalColumns",
+        "issueCount",
+        "datasetDomain",
+        "profile",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/analyses/{analysisId}": {
+      "schema": {
+        "$ref": "#/entities/AnalysisRecord"
+      },
+      "description": "Saved dataset profiles and AI analytics advisory reports scoped strictly to the owning user."
+    }
+  }
+}

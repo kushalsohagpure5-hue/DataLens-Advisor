@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidAnalysisRecord(data) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'title',
+          'fileName',
+          'fileFormat',
+          'totalRows',
+          'totalColumns',
+          'issueCount',
+          'datasetDomain',
+          'profile',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'title',
+          'notes',
+          'fileName',
+          'fileFormat',
+          'totalRows',
+          'totalColumns',
+          'issueCount',
+          'datasetDomain',
+          'profile',
+          'report',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000))
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200
+        && data.fileFormat in ['CSV', 'XLSX', 'XLS']
+        && data.totalRows is int && data.totalRows >= 1 && data.totalRows <= 10000000
+        && data.totalColumns is int && data.totalColumns >= 1 && data.totalColumns <= 500
+        && data.issueCount is int && data.issueCount >= 0 && data.issueCount <= 1000
+        && data.datasetDomain is string && data.datasetDomain.size() >= 1 && data.datasetDomain.size() <= 160
+        && data.profile is map
+        && data.profile.columns is list && data.profile.columns.size() >= 1 && data.profile.columns.size() <= 150
+        && data.profile.columns[0] is map
+        && data.profile.sampleRows is list && data.profile.sampleRows.size() <= 10
+        && (data.profile.sampleRows.size() == 0 || data.profile.sampleRows[0] is map)
+        && (!('report' in data) || (
+          data.report is map
+          && data.report.objectives is list
+          && data.report.objectives.size() <= 10
+          && (data.report.objectives.size() == 0 || data.report.objectives[0] is map)
+        ))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/analyses/{analysisId} {
+      allow get: if isSignedIn()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidId(analysisId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && isOwner(userId)
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidId(analysisId)
+        && isValidAnalysisRecord(incoming())
+        && incoming().id == analysisId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidId(analysisId)
+        && isValidAnalysisRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'notes', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['report', 'datasetDomain', 'updatedAt'])
+        );
+
+      allow delete: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidId(analysisId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}
